@@ -95,6 +95,8 @@ $('#m').innerHTML=`<div class="w"><div class="panel"><h2>${edit?'Edit product':'
 <div class="panel"><label>Store WhatsApp number, with country code<input id="wa" inputmode="numeric" placeholder="9715XXXXXXXX" value="${esc(phone)}"></label></div></div>`}
 // Put the store's email address between the quotes to receive orders
 const ORDER_EMAIL='abusuleimangroup@gmail.com';
+// Paste your Web3Forms access key between the quotes
+const ORDER_KEY='0c7d13ce-835d-4db6-9d32-5ef82150a944';
 let view='home';function go(v){view=v;({home,shop,cart:basket,admin,wholesale,about,contact}[v]||home)();scrollTo(0,0);document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));count()}
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,c=b.closest('.item');
 if(ev.target.dataset.home!==undefined)return;
@@ -118,9 +120,9 @@ const p={id:edit||Date.now(),name:v.name.trim(),cat:v.cat,price:+v.price,desc:v.
 if(f.id==='ws'){const t=`Wholesale enquiry\n${v.biz}, ${v.tel}\n${v.need}`,l=waLink(t);page('Wholesale enquiry',l?`<p><a href="${l}" target="_blank" rel="noopener">Send this enquiry on WhatsApp</a></p>`:'<p>Online enquiries are not connected yet. Please call +971 50 123 4567.</p>')}
 if(f.id==='co'){const L=lines(),o={no:'AS-'+String(Date.now()).slice(-6),date:new Date().toLocaleDateString('en-GB'),name:v.name,tel:v.tel,addr:v.addr,items:L.map(l=>l.p.name+' '+wt(l.g)).join(', '),total:L.reduce((s,l)=>s+cost(l.p,l.g),0)};
 o.map=v.map||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.addr);if(v.map)o.addr+=' | '+v.map;
-if(f.dataset.busy)return;let mailed=false,why='The email service could not be reached from this page.';
+if(f.dataset.busy)return;let mailed=false,why=ORDER_KEY?'The email service could not be reached from this page.':'The email key has not been added yet.';
 if(ORDER_EMAIL){f.dataset.busy=1;toast('Sending your order…');
-try{const r=await fetch('https://formsubmit.co/ajax/'+ORDER_EMAIL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'New order '+o.no,_template:'table',Order:o.no,Date:o.date,Name:o.name,Phone:o.tel,Address:v.addr,'Location source':v.map?'Customer current location':'Delivery address (current location not shared)','Google Maps location':o.map,Products:o.items,Total:aed(o.total)+' (cash on delivery)'})}),j=await r.json();mailed=r.ok&&String(j.success)==='true';why=j.message||why}catch(e){}
+try{if(!ORDER_KEY)throw 0;const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:ORDER_KEY,subject:'New order '+o.no,from_name:'AbuSuleiman Store',Order:o.no,Date:o.date,Name:o.name,Phone:o.tel,Address:v.addr,'Location source':v.map?'Customer current location':'Delivery address (current location not shared)','Google Maps location':o.map,Products:o.items,Total:aed(o.total)+' (cash on delivery)'})}),j=await r.json();mailed=r.ok&&String(j.success)==='true';why=j.message||why}catch(e){}
 if(!mailed){delete f.dataset.busy;const body=`Order ${o.no}\nName: ${o.name}\nPhone: ${o.tel}\nAddress: ${v.addr}\nMap: ${o.map}\nProducts: ${o.items}\nTotal: ${aed(o.total)} (cash on delivery)`;let x=$('#fail');if(!x){x=document.createElement('div');x.id='fail';x.setAttribute('role','alert');f.after(x)}x.innerHTML=`<p><b>Your order has not been sent yet.</b> ${esc(why)}</p><p><a href="mailto:${ORDER_EMAIL}?subject=${encodeURIComponent('New order '+o.no)}&body=${encodeURIComponent(body)}">Send this order from your email app</a>, then press send there.</p>`;return}}
 orders.unshift(o);save('as_o',orders);cart=[];save('as_c',cart);sent={no:o.no,mailed,link:phone?`https://wa.me/${phone}?text=`+encodeURIComponent(`Order ${o.no}\n${o.items}\nTotal ${aed(o.total)}\n${o.name}, ${o.tel}, ${o.addr}`):''};go('cart')}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)||'home'));go(location.hash.slice(1)||'home');
